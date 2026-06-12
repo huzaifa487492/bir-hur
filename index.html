@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Access Required</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+/* ============================================================
+   GLOBAL RESET & VARIABLES
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #050508;
+  --surface: #0d0d14;
+  --surface2: #13131f;
+  --pink: #ff2d78;
+  --pink-glow: rgba(255,45,120,0.35);
+  --blue: #00d4ff;
+  --blue-glow: rgba(0,212,255,0.3);
+  --purple: #8b5cf6;
+  --purple-glow: rgba(139,92,246,0.3);
+  --white: #f0f0f8;
+  --muted: #5a5a72;
+  --mono: 'Space Mono', monospace;
+  --sans: 'Syne', sans-serif;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--white);
+  font-family: var(--sans);
+  overflow: hidden;
+  cursor: default;
+  user-select: none;
+}
+
+/* Noise overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.5;
+}
+
+/* ============================================================
+   SCREEN SYSTEM
+   ============================================================ */
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 48px 24px 40px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 100dvh;
+}
+
+.screen.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* ============================================================
+   AMBIENT GLOW BACKGROUNDS
+   ============================================================ */
+.glow-orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.orb1 { width: 400px; height: 400px; background: var(--pink-glow); top: -100px; right: -100px; animation: orbFloat 8s ease-in-out infinite; }
+.orb2 { width: 350px; height: 350px; background: var(--blue-glow); bottom: -100px; left: -100px; animation: orbFloat 10s ease-in-out infinite reverse; }
+.orb3 { width: 300px; height: 300px; background: var(--purple-glow); top: 40%; left: 40%; transform: translate(-50%,-50%); animation: orbFloat 12s ease-in-out infinite; }
+
+@keyframes orbFloat {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(20px, -20px) scale(1.05); }
+  66% { transform: translate(-15px, 15px) scale(0.97); }
+}
+
+/* ============================================================
+   TYPOGRAPHY UTILITIES
+   ============================================================ */
+.label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+h1 {
+  font-size: clamp(28px, 5vw, 52px);
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, var(--pink), var(--purple), var(--blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+p.sub {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  max-width: 420px;
+  line-height: 1.8;
+  margin-top: 8px;
+}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 32px;
+  border: none;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  z-index: -1;
+}
+
+.btn-primary {
+  background: var(--pink);
+  color: white;
+  box-shadow: 0 0 20px var(--pink-glow), 0 4px 12px rgba(0,0,0,0.4);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 35px var(--pink-glow), 0 8px 20px rgba(0,0,0,0.4);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--white);
+  border: 1px solid rgba(255,255,255,0.15);
+}
+
+.btn-ghost:hover {
+  border-color: var(--pink);
+  color: var(--pink);
+  box-shadow: 0 0 20px var(--pink-glow);
+}
+
+.btn-blue {
+  background: var(--blue);
+  color: var(--bg);
+  box-shadow: 0 0 20px var(--blue-glow), 0 4px 12px rgba(0,0,0,0.4);
+}
+
+.btn-blue:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 35px var(--blue-glow), 0 8px 20px rgba(0,0,0,0.4);
+}
+
+/* ============================================================
+   MCQ OPTION CARDS
+   ============================================================ */
+.options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  max-width: 520px;
+  margin-top: 28px;
+}
+
+.option-card {
+  background: var(--surface);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 8px;
+  padding: 20px 18px;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--white);
+  text-align: left;
+  transition: all 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.option-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, var(--pink), var(--purple));
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.option-card:hover {
+  border-color: var(--pink);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 20px var(--pink-glow);
+}
+
+.option-card:hover::after { opacity: 0.08; }
+
+.option-card .opt-letter {
+  font-size: 10px;
+  color: var(--pink);
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.option-card .opt-text {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ============================================================
+   TOAST / REACTION MESSAGES
+   ============================================================ */
+#toast {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--surface2);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-left: 3px solid var(--pink);
+  padding: 16px 24px;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--white);
+  max-width: 360px;
+  text-align: center;
+  opacity: 0;
+  transition: all 0.4s ease;
+  z-index: 10000;
+  pointer-events: none;
+  line-height: 1.6;
+}
+
+#toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ============================================================
+   PROGRESS INDICATOR
+   ============================================================ */
+#progress-bar-top {
+  position: fixed;
+  top: 0; left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--pink), var(--blue));
+  transition: width 0.6s ease;
+  z-index: 9998;
+  box-shadow: 0 0 8px var(--pink);
+}
+
+/* ============================================================
+   SCREEN 0: WELCOME SPLASH
+   ============================================================ */
+#screen-welcome {
+  gap: 0;
+  text-align: center;
+  padding-top: 60px;
+  padding-bottom: 40px;
+}
+
+.welcome-tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 5px;
+  color: var(--pink);
+  text-transform: uppercase;
+  margin-bottom: 28px;
+  opacity: 0;
+  animation: wFadeUp 0.8s ease 0.3s forwards;
+}
+
+.welcome-hb {
+  font-size: clamp(52px, 11vw, 108px);
+  font-weight: 800;
+  letter-spacing: -3px;
+  line-height: 1;
+  opacity: 0;
+  animation: wFadeUp 0.9s ease 0.7s forwards;
+}
+
+.welcome-line2 {
+  font-family: var(--mono);
+  font-size: clamp(13px, 2.5vw, 16px);
+  color: var(--muted);
+  max-width: 480px;
+  line-height: 2;
+  margin-top: 28px;
+  opacity: 0;
+  animation: wFadeUp 0.9s ease 1.3s forwards;
+}
+
+.welcome-line2 em {
+  color: var(--white);
+  font-style: normal;
+}
+
+.welcome-divider {
+  width: 1px;
+  height: 48px;
+  background: linear-gradient(to bottom, var(--pink), transparent);
+  margin: 32px auto;
+  opacity: 0;
+  animation: wFadeUp 0.8s ease 1.9s forwards;
+}
+
+.welcome-cta {
+  opacity: 0;
+  animation: wFadeUp 0.8s ease 2.2s forwards;
+}
+
+.welcome-btn {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.15);
+  color: var(--white);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  padding: 16px 40px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.welcome-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, var(--pink), var(--purple));
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: -1;
+}
+
+.welcome-btn:hover {
+  border-color: var(--pink);
+  box-shadow: 0 0 30px var(--pink-glow);
+  letter-spacing: 4px;
+}
+
+.welcome-btn:hover::after { opacity: 0.12; }
+
+.welcome-sub-note {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: rgba(90,90,114,0.5);
+  margin-top: 14px;
+  letter-spacing: 2px;
+}
+
+@keyframes wFadeUp {
+  0%   { opacity: 0; transform: translateY(16px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   STEP 1: ENTRY GATE
+   ============================================================ */
+#screen-entry {
+  gap: 8px;
+}
+
+.lock-icon {
+  width: 56px;
+  height: 56px;
+  border: 2px solid var(--pink);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24px;
+  animation: lockPulse 2s ease-in-out infinite;
+  box-shadow: 0 0 20px var(--pink-glow);
+}
+
+@keyframes lockPulse {
+  0%, 100% { box-shadow: 0 0 20px var(--pink-glow); }
+  50% { box-shadow: 0 0 40px var(--pink-glow), 0 0 80px var(--pink-glow); }
+}
+
+.lock-icon svg { width: 24px; height: 24px; }
+
+.q-counter {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 3px;
+  margin-top: 28px;
+  margin-bottom: 0;
+}
+
+/* ============================================================
+   STEP 3: SCAN SYSTEM
+   ============================================================ */
+.scan-window {
+  background: var(--surface);
+  border: 1px solid rgba(0,212,255,0.2);
+  border-radius: 8px;
+  padding: 28px;
+  width: 100%;
+  max-width: 540px;
+  font-family: var(--mono);
+  position: relative;
+  overflow: hidden;
+}
+
+.scan-window::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--blue), transparent);
+  animation: scanLine 3s ease-in-out infinite;
+}
+
+@keyframes scanLine {
+  0% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(500px); opacity: 0; }
+}
+
+.scan-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.scan-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  animation: blink 1.2s ease-in-out infinite;
+}
+
+.dot-red { background: #ff453a; animation-delay: 0s; }
+.dot-yellow { background: #ffd60a; animation-delay: 0.4s; }
+.dot-green { background: #30d158; animation-delay: 0.8s; }
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.scan-title-bar {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 2px;
+  flex: 1;
+  text-align: center;
+}
+
+.scan-progress-bar {
+  width: 100%;
+  height: 4px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.scan-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--blue), var(--pink));
+  border-radius: 2px;
+  width: 0%;
+  transition: width 0.3s ease;
+  box-shadow: 0 0 8px var(--blue);
+}
+
+.scan-log {
+  font-size: 11px;
+  line-height: 2;
+  color: var(--muted);
+  min-height: 180px;
+}
+
+.scan-log .log-line {
+  display: block;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.scan-log .log-line.visible { opacity: 1; }
+.scan-log .log-line .tag { color: var(--blue); }
+.scan-log .log-line .warn { color: var(--pink); }
+.scan-log .log-line .ok { color: #30d158; }
+.scan-log .log-line .highlight { color: var(--white); font-weight: 700; }
+
+.scan-result {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255,255,255,0.07);
+  font-size: 12px;
+  color: var(--white);
+  display: none;
+}
+
+.scan-result.show { display: block; }
+
+.scan-result-line {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+
+.scan-result-line .key { color: var(--muted); }
+.scan-result-line .val { color: var(--blue); }
+.scan-result-line .val.bad { color: var(--pink); }
+.scan-result-line .val.good { color: #30d158; }
+
+.conclusion-text {
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--white);
+  text-align: center;
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 4px;
+  background: rgba(255,45,120,0.05);
+}
+
+/* ============================================================
+   STEP 5: BLUR VAULT
+   ============================================================ */
+.vault-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  width: 100%;
+  max-width: 700px;
+  margin-top: 24px;
+}
+
+.vault-item {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  aspect-ratio: 9/16;
+  max-height: 280px;
+}
+
+.vault-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(16px) brightness(0.5);
+  transition: filter 0.6s ease;
+  background: var(--surface2);
+}
+
+/* Placeholder gradient for where images go */
+.vault-placeholder {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+  filter: blur(16px) brightness(0.5);
+  transition: filter 0.6s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vault-item:hover .vault-placeholder,
+.vault-item.revealed .vault-placeholder {
+  filter: blur(0) brightness(1);
+}
+
+.vault-placeholder-inner {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: rgba(255,255,255,0.3);
+  text-align: center;
+  padding: 16px;
+}
+
+.vault-lock-icon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  z-index: 2;
+  transition: opacity 0.4s ease;
+}
+
+.vault-lock-icon span {
+  font-size: 28px;
+}
+
+.vault-lock-text {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: rgba(255,255,255,0.6);
+  letter-spacing: 2px;
+}
+
+.vault-item.revealed .vault-lock-icon { opacity: 0; }
+
+.vault-caption {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(transparent, rgba(0,0,0,0.85));
+  padding: 20px 12px 12px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--pink);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  opacity: 0;
+  transition: opacity 0.4s ease 0.3s;
+}
+
+.vault-item.revealed .vault-caption { opacity: 1; }
+
+/* ============================================================
+   STEP 6: ROAST PAGE
+   ============================================================ */
+.roast-container {
+  width: 100%;
+  max-width: 560px;
+  text-align: left;
+}
+
+.roast-line {
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 2;
+  opacity: 0;
+  transform: translateX(-10px);
+  transition: all 0.5s ease;
+  display: block;
+  margin-bottom: 2px;
+}
+
+.roast-line.roast { color: var(--pink); }
+.roast-line.turn { color: var(--muted); font-style: italic; }
+.roast-line.soft { color: var(--white); }
+.roast-line.tender { color: var(--blue); font-size: 16px; font-weight: 700; }
+
+.roast-line.visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.roast-images {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 28px;
+  width: 100%;
+  max-width: 500px;
+  opacity: 0;
+  transition: opacity 0.6s ease 0.3s;
+}
+
+.roast-images.visible { opacity: 1; }
+
+.roast-img-box {
+  aspect-ratio: 3/4;
+  background: var(--surface);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  position: relative;
+  overflow: hidden;
+}
+
+.roast-img-box::before {
+  content: attr(data-label);
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  font-size: 9px;
+  color: var(--pink);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+/* ============================================================
+   STEP 7: MINI GAME
+   ============================================================ */
+#game-area {
+  width: 100%;
+  max-width: 500px;
+  height: 350px;
+  background: var(--surface);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+  cursor: crosshair;
+  margin: 24px 0;
+}
+
+.floating-heart {
+  position: absolute;
+  font-size: 28px;
+  cursor: pointer;
+  animation: heartFloat 3s ease-in-out infinite;
+  transition: transform 0.1s ease;
+  filter: drop-shadow(0 0 8px var(--pink));
+  user-select: none;
+}
+
+.floating-heart:hover { transform: scale(1.3); }
+
+@keyframes heartFloat {
+  0%, 100% { transform: translateY(0) rotate(-5deg); }
+  50% { transform: translateY(-15px) rotate(5deg); }
+}
+
+.game-score-display {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.game-score-display span {
+  color: var(--pink);
+  font-weight: 700;
+}
+
+.game-progress-bar {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 3px;
+  background: rgba(255,255,255,0.05);
+}
+
+.game-progress-fill {
+  height: 100%;
+  background: var(--pink);
+  width: 0%;
+  transition: width 0.3s ease;
+  box-shadow: 0 0 6px var(--pink);
+}
+
+/* ============================================================
+   STEP 9: HIDDEN FEELINGS
+   ============================================================ */
+.feelings-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 480px;
+  margin: 16px 0;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.feeling-card {
+  background: var(--surface);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 6px;
+  padding: 20px 24px;
+  font-family: var(--mono);
+  font-size: 14px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  filter: blur(4px);
+  color: transparent;
+  text-shadow: 0 0 12px rgba(255,255,255,0.3);
+}
+
+.feeling-card::before {
+  content: '[ tap to reveal ]';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--muted);
+  background: var(--surface);
+  transition: opacity 0.3s ease;
+}
+
+.feeling-card.revealed {
+  filter: none;
+  color: var(--white);
+  border-color: rgba(255,45,120,0.3);
+  box-shadow: 0 0 20px rgba(255,45,120,0.1);
+  cursor: default;
+}
+
+.feeling-card.revealed::before { opacity: 0; pointer-events: none; }
+
+.feeling-card:not(.revealed):hover {
+  border-color: rgba(255,45,120,0.3);
+  transform: translateX(4px);
+}
+
+/* ============================================================
+   STEP 10: FINAL PAGE
+   ============================================================ */
+#screen-final {
+  background: radial-gradient(ellipse at center, #0d0a1a 0%, var(--bg) 70%);
+}
+
+.final-content {
+  text-align: center;
+  max-width: 600px;
+  animation: finalFade 2s ease forwards;
+}
+
+@keyframes finalFade {
+  0% { opacity: 0; transform: translateY(20px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.final-hb {
+  font-size: clamp(48px, 10vw, 96px);
+  font-weight: 800;
+  letter-spacing: -2px;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.final-name {
+  font-family: var(--mono);
+  font-size: clamp(14px, 3vw, 20px);
+  color: var(--muted);
+  letter-spacing: 8px;
+  margin-bottom: 48px;
+  text-transform: uppercase;
+}
+
+.final-message {
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 2.2;
+  color: var(--muted);
+  border-left: 2px solid var(--pink);
+  padding-left: 20px;
+  text-align: left;
+  /* ↓ EDIT YOUR FINAL MESSAGE BELOW ↓ */
+}
+
+.final-message em {
+  color: var(--white);
+  font-style: normal;
+}
+
+.confetti-piece {
+  position: fixed;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  pointer-events: none;
+  animation: confettiFall linear forwards;
+  z-index: 9997;
+}
+
+@keyframes confettiFall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+
+/* ============================================================
+   MISC COMPONENTS
+   ============================================================ */
+.divider {
+  width: 40px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--pink), transparent);
+  margin: 16px 0;
+}
+
+.fake-ending {
+  font-family: var(--mono);
+  font-size: 48px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: -1px;
+  text-align: center;
+}
+
+.fake-subtitle {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: rgba(90,90,114,0.5);
+  margin-top: 8px;
+  text-align: center;
+}
+
+.hidden-btn {
+  opacity: 0;
+  transition: opacity 1s ease 3s;
+  margin-top: 40px;
+}
+
+.hidden-btn.show { opacity: 1; }
+
+/* Memory section */
+.memory-card {
+  background: var(--surface);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 8px;
+  padding: 24px;
+  width: 100%;
+  max-width: 500px;
+  text-align: center;
+}
+
+.memory-text {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.8;
+  margin-bottom: 20px;
+  font-style: italic;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 600px) {
+  .options-grid { grid-template-columns: 1fr; }
+  .vault-grid { grid-template-columns: 1fr 1fr; }
+  .roast-images { grid-template-columns: 1fr; }
+  #game-area { height: 260px; }
+  .scan-window { padding: 16px 12px; }
+  .scan-log { min-height: auto; font-size: 10px; }
+  .vault-item { max-height: 220px; }
+  .roast-images { max-width: 100%; }
+  .final-content { padding-bottom: 40px; }
+  .feelings-grid { margin: 12px 0; gap: 8px; }
+  .feeling-card { padding: 14px 16px; font-size: 12px; }
+  .memory-card { padding: 16px; }
+  h1 { font-size: clamp(22px, 6vw, 40px); }
+  .welcome-hb { font-size: clamp(40px, 10vw, 72px); letter-spacing: -2px; }
+}
+
+/* Scroll inside screen */
+.screen { scrollbar-width: none; }
+.screen::-webkit-scrollbar { display: none; }
+
+/* Cursor blink */
+.cursor-blink::after {
+  content: '_';
+  animation: cursorBlink 1s step-end infinite;
+}
+
+@keyframes cursorBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* Star particles */
+.star {
+  position: fixed;
+  width: 2px;
+  height: 2px;
+  background: white;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: twinkle var(--dur, 4s) ease-in-out infinite;
+  opacity: 0.3;
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.5); }
+}
+</style>
+</head>
+<body>
+
+<!-- Ambient background -->
+<div class="glow-orb orb1"></div>
+<div class="glow-orb orb2"></div>
+<div class="glow-orb orb3"></div>
+<div id="progress-bar-top" style="width:0%"></div>
+<div id="toast"></div>
+
+<!-- ============================================================
+     SCREEN 0: WELCOME SPLASH
+     ============================================================ -->
+<div class="screen active" id="screen-welcome">
+  <div class="welcome-tag">for you, specifically</div>
+  <h1 class="welcome-hb">
+    <span class="gradient-text">Happiest Birthday</span><br/>HURIYA
+  </h1>
+  
+  <p class="welcome-line2">
+   Finally tum 18 Years ki ho gyi ho .  —<br/>
+    <em>Happy Happy Happy Birthdayyy . </em><br/>
+    Tum bhi soch rahi hogi k ye kya kam pakar leya hai har dafa ka 
+  </p>
+  <div class="welcome-divider"></div>
+  <div class="welcome-cta">
+    <button class="welcome-btn" onclick="goToScreen('screen-entry')">
+      PAR KOI NAI, let's go →
+    </button>
+    <p class="welcome-sub-note">Sahi se khelna ab.</p>
+  </div>
+</div>
+
+<!-- ============================================================
+     SCREEN 1: ENTRY GATE
+     ============================================================ -->
+<div class="screen" id="screen-entry">
+  <div class="lock-icon">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" color="#ff2d78">
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+      <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+    </svg>
+  </div>
+  <div class="label">RESTRICTED SWEETIE</div>
+  <h1>Chalo zara <span class="gradient-text">Jawab do.</span></h1>
+  <p class="sub">sabke jawab dena warna agay chale ga nahi.</p>
+  <div class="divider"></div>
+  <p class="label" id="entry-q-label" style="margin-top:8px">question 1 of 2</p>
+  <div id="entry-question" style="font-size:clamp(15px,3vw,18px);text-align:center;max-width:400px;line-height:1.6;margin-top:4px;font-family:var(--mono);">
+    <!-- Question injected by JS -->
+  </div>
+  <div class="options-grid" id="entry-options">
+    <!-- Options injected by JS -->
+  </div>
+</div>
+
+<!-- ============================================================
+     SCREEN 2: VERIFICATION QUIZ
+     ============================================================ -->
+<div class="screen" id="screen-quiz">
+  <div class="label">ZARA SACH SACH JAWAB DENA AB</div>
+  <h1 style="margin-bottom:8px">Quick <span class="gradient-text">quiz.</span></h1>
+  <p class="sub">no wrong answers.<br/>just different consequences.</p>
+  <div class="divider"></div>
+  <p class="label" id="quiz-q-label">question 1 of 3</p>
+  <div id="quiz-question" style="font-size:clamp(15px,3vw,18px);text-align:center;max-width:420px;line-height:1.6;font-family:var(--mono);">
+  </div>
+  <div class="options-grid" id="quiz-options">
+  </div>
+  <button class="btn btn-primary" id="quiz-next" style="margin-top:28px;display:none;" onclick="advanceQuiz()">
+    next →
+  </button>
+</div>
+
+<!-- ============================================================
+     SCREEN 3: FRIENDSHIP SCAN
+     ============================================================ -->
+<div class="screen" id="screen-scan">
+  <div class="label" style="margin-bottom:20px">system diagnostic</div>
+  <div class="scan-window" id="scan-window">
+    <div class="scan-header">
+      <div class="scan-dot dot-red"></div>
+      <div class="scan-dot dot-yellow"></div>
+      <div class="scan-dot dot-green"></div>
+      <div class="scan-title-bar">SCAN.exe — running</div>
+    </div>
+    <div class="scan-progress-bar">
+      <div class="scan-progress-fill" id="scan-fill"></div>
+    </div>
+    <div class="scan-log" id="scan-log">
+      <span class="log-line" id="sl-0"><span class="tag">[INIT]</span> launching personality_scan.sys...</span>
+      <span class="log-line" id="sl-1"><span class="tag">[SCAN]</span> analyzing behavioral patterns...</span>
+      <span class="log-line" id="sl-2"><span class="warn">[WARN]</span> high Dangerous levels detected → 94.7%</span>
+      <span class="log-line" id="sl-3"><span class="tag">[SCAN]</span> checking PRETTY_module...</span>
+      <span class="log-line" id="sl-4"><span class="warn">[WARN]</span> pretty level: <span class="highlight">OFF THE CHARTS</span></span>
+      <span class="log-line" id="sl-5"><span class="tag">[SCAN]</span> recent argument detected: <span class="warn">YES</span> — logging...</span>
+      <span class="log-line" id="sl-6"><span class="tag">[NOTE]</span> We dont argue.</span>
+      <span class="log-line" id="sl-7"><span class="tag">[SCAN]</span> cross-referencing emotional_value.db...</span>
+      <span class="log-line" id="sl-8"><span class="ok">[FOUND]</span> emotional significance: <span class="highlight">shyd high</span></span>
+      <span class="log-line" id="sl-9"><span class="ok">[FOUND]</span> "cannot ignore her." flag: <span class="ok">ACTIVE</span></span>
+      <span class="log-line" id="sl-10"><span class="tag">[PROC]</span> generating conclusion...</span>
+    </div>
+    <div class="scan-result" id="scan-result">
+      <div class="scan-result-line"><span class="key"> dramybazz to bilkul nahi ho tum</span><span class="val bad">104.7 / 100</span></div>
+      <div class="scan-result-line"><span class="key">pretty_level</span><span class="val bad">∞</span></div>
+      <div class="scan-result-line"><span class="key">attitude_detected</span><span class="val bad">No Attitude</span></div>
+      <div class="scan-result-line"><span class="key">emotional_value</span><span class="val good">bohat zada. par mere leye to nai hoti.</span></div>
+      <div class="scan-result-line"><span class="key">can_be_ignored</span><span class="val good">no. tried. failed.</span></div>
+      <div class="conclusion-text">
+        ▸ conclusion: <strong>I LOVE HER SO MUCH . </strong>
+      </div>
+    </div>
+  </div>
+  <button class="btn btn-blue" id="scan-continue" style="margin-top:24px;display:none;" onclick="goToScreen('screen-memory')">
+    continue →
+  </button>
+</div>
+
+<!-- ============================================================
+     SCREEN 4: MEMORY INTERACTION
+     ============================================================ -->
+<div class="screen" id="screen-memory">
+  <div class="label">memory retrieval</div>
+  <h1 style="margin-bottom:8px">Let's <span class="gradient-text">recall.</span></h1>
+  <p class="sub">kuke mere sath wali batein tumhe kyun hi yad hongi.</p>
+  <div class="divider"></div>
+  <div class="memory-card" id="memory-card">
+    <div class="memory-text" id="memory-q-text">
+      <!-- Injected by JS -->
+    </div>
+    <div class="options-grid" id="memory-options">
+      <!-- Injected by JS -->
+    </div>
+  </div>
+  <p class="label" id="memory-counter" style="margin-top:20px"></p>
+</div>
+
+<!-- ============================================================
+     SCREEN 5: FLIRTY TEXT VAULT
+     ============================================================ -->
+<div class="screen" id="screen-vault">
+  <div class="label">PYAAARI HURIYA KI</div>
+  <h1 style="margin-bottom:8px">PYAARI  <span class="gradient-text">BETEIN.</span></h1>
+  <p class="sub">tap to unlock each one.<br/>parho zara . SO CUTEE😒</p>
+  <div class="vault-grid" id="vault-grid">
+    <!-- Injected by JS -->
+  </div>
+  <button class="btn btn-primary" id="vault-continue" style="margin-top:28px;display:none;" onclick="goToScreen('screen-roast')">
+    han chalo agay ab, continue →
+  </button>
+</div>
+
+<!-- ============================================================
+     SCREEN 6: ROAST PAGE
+     ============================================================ -->
+<div class="screen" id="screen-roast" style="justify-content:flex-start;padding-top:32px;">
+  <div class="label" style="margin-bottom:12px">honest assessment</div>
+  <div class="roast-container" id="roast-container">
+    <!-- Lines injected by JS -->
+  </div>
+  <div class="roast-images" id="roast-images" style="margin-top:16px;">
+    <!-- ↓ REPLACE src="" WITH YOUR IMAGE FILENAMES ↓ -->
+    <div class="roast-img-box" data-label="flirty mode">
+      <img src="f.jpeg" alt="flirty screenshot"
+        style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0;border-radius:8px;"
+        onerror="this.style.display='none'"/>
+    </div>
+    <div class="roast-img-box" data-label="dry mode">
+      <img src="d2.jpeg" alt="dry screenshot"
+        style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0;border-radius:8px;"
+        onerror="this.style.display='none'"/>
+    </div>
+  </div>
+  <p style="font-family:var(--mono);font-size:10px;color:var(--pink);letter-spacing:3px;margin-top:12px;opacity:0;transition:opacity 0.6s ease 0.3s;" id="same-person-label">same person btw</p>
+  <button class="btn btn-ghost" id="roast-continue" style="margin-top:28px;display:none;" onclick="goToScreen('screen-game')">
+    i survived. what's next →
+  </button>
+</div>
+
+<!-- ============================================================
+     SCREEN 7: MINI GAME
+     ============================================================ -->
+<div class="screen" id="screen-game">
+  <div class="label">mini challenge</div>
+  <h1 style="margin-bottom:4px">Catch the <span class="gradient-text">hearts.</span></h1>
+  <p class="sub" style="margin-bottom:0">click all <span id="game-target-display" style="color:var(--pink)">10</span> to continue.</p>
+  <div id="game-area">
+    <div class="game-score-display">caught: <span id="game-score">0</span></div>
+    <div class="game-progress-bar"><div class="game-progress-fill" id="game-progress-fill"></div></div>
+  </div>
+  <p id="game-msg" style="font-family:var(--mono);font-size:12px;color:var(--muted);text-align:center;min-height:40px;margin-top:4px;line-height:1.8;"></p>
+  <button class="btn btn-primary" id="game-continue" style="display:none;" onclick="goToScreen('screen-fake-end')">
+    alright let's go →
+  </button>
+</div>
+
+<!-- ============================================================
+     SCREEN 8: FAKE ENDING
+     ============================================================ -->
+<div class="screen" id="screen-fake-end">
+  <div class="fake-ending">That's it.</div>
+  <div class="fake-subtitle">thanks for playing, i guess.</div>
+  <button class="btn btn-ghost hidden-btn" id="fake-continue-btn" onclick="goToScreen('screen-feelings')">
+    wait — continue?
+  </button>
+</div>
+
+<!-- ============================================================
+     SCREEN 9: HIDDEN FEELINGS
+     ============================================================ -->
+<div class="screen" id="screen-feelings">
+  <div class="label">[ LET ME SAY SOMETHINGS ]</div>
+  <h1 style="margin-bottom:4px">Bata DUN KYA AJ<span class="gradient-text">HMMMM</span></h1>
+  <p class="sub">tap each one.</p>
+  <div class="feelings-grid" id="feelings-grid">
+    <!-- Injected by JS -->
+  </div>
+  <button class="btn btn-primary" id="feelings-continue" style="display:none;margin-top:8px;" onclick="goToScreen('screen-final')">
+    han chalo sahi wala bas ab , agay chalo →
+  </button>
+</div>
+
+<!-- ============================================================
+     SCREEN 10: FINAL PAGE
+     ============================================================ -->
+<div class="screen" id="screen-final">
+  <div class="final-content" id="final-content" style="opacity:0">
+    <div class="label" style="text-align:center;letter-spacing:8px;margin-bottom:32px">for you.</div>
+    <!-- ↓ EDIT BIRTHDAY NAME HERE ↓ -->
+    <div class="final-hb gradient-text">Happiest</div>
+    <div class="final-hb" style="color:var(--white)">Birthday</div>
+    <!-- ↓ EDIT RECIPIENT NAME HERE ↓ -->
+    <div class="final-name">HURIYAAAAAAA</div>
+    <!-- ↓ EDIT YOUR FINAL MESSAGE BELOW ↓ -->
+    <div class="final-message">
+      Han g pohanch gayi ho yahan tak.... sab se pehle to very very vey very very happiest birthday HURIYAAAA.HAN MUJHE PATA HAI K mein ne zada nahi kuch kaha or bas MCQS hi leta raha hun . mere demag mein bas yehi aa pa raha tha mein bohat acha karna chahta tha par bas ye university walo ne bohat khrab kiya hua hai sab . PARRRRR TUMHARA TO HAPPY BIRTHDAYYYY HAI NAAAA🥳🎁🎂🎉🎈💐<br/>
+      <em>Or Or Or.han Or YE ke tumhe fikar karne ki zarurat nahi hai jo bhi option tum choose karo gi wo mujhe show nahi hoga wo bas tumhare leye hi hai to tum agar chaho to bad mein aik aik option ko click karke uska reaction bhi dekh sakti ho OHO BIRTHDAY WISH KARNA THA SO SORRY...</em><br/>
+      <br/>
+      Okay okay my bad, i should do a little tareef for you . Or han yar yehi keh you are so good so sweet so pretty . so pyaari . Or bas kitne ache se rehti ho na mere sath .Mere se kitne pyaar se batein karti ho . or sabse cute mere leye har dafa dheron videos bhi banati ho . uper uper se kehti ho k nahi banai nahi banaon gi par bana deti ho .. AWWWWWWW . kitni achi ho Tum.<br/>
+      <br/>
+      <em>OR MUJHE dhamkiyan bhi deti ho  SOOOOOO CUTEEE.</em><br/>
+      <br/>
+      OR pata nahi mujhse ku nai samjh araha k kya bolu . BAS TUM BOHAT ACHI HO . TUMHARA KAL KA OR PARSO KA OR AGAY KA OR SAREE SAREE DIN ACHE GUZREEE. TUM KHUSH RAHO . OR TUMHARE PAPER TO ACHE HI HUE HONGE ORRRRR OR BAS Kya likhu ufff ALLAAHHH kuch samjh nahi araha mujhheeeeee . BAS Bohat ajeeb likh deya mein ne to SO SORRY . HAPPY BIRTHDAY HAPPY BIRTHDAY HAPPY BIRTHDAYYYYY<br/>
+      <br/>
+      <em>OR bas yehi tha end pe phirse HAPPY HAPPY Birthday🥳🎁🎂🎉🎈💐 . or i wish i didnt make it weird....</em>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   STATE
+   ============================================================ */
+let currentScreen = 'screen-welcome';
+let entryQIndex = 0;
+let quizQIndex = 0;
+let memoryQIndex = 0;
+let gameScore = 0;
+const GAME_TARGET = 10;
+let feelingsRevealed = 0;
+let vaultRevealed = 0;
+
+/* ============================================================
+   SCREEN TRANSITIONS
+   ============================================================ */
+function goToScreen(id) {
+  const cur = document.getElementById(currentScreen);
+  const next = document.getElementById(id);
+  cur.classList.remove('active');
+  setTimeout(() => {
+    next.classList.add('active');
+    currentScreen = id;
+    updateProgressBar();
+    onScreenEnter(id);
+  }, 350);
+}
+
+const SCREEN_ORDER = [
+  'screen-welcome', 'screen-entry', 'screen-quiz', 'screen-scan', 'screen-memory',
+  'screen-vault', 'screen-roast', 'screen-game', 'screen-fake-end',
+  'screen-feelings', 'screen-final'
+];
+
+function updateProgressBar() {
+  const idx = SCREEN_ORDER.indexOf(currentScreen);
+  const pct = Math.round((idx / (SCREEN_ORDER.length - 1)) * 100);
+  document.getElementById('progress-bar-top').style.width = pct + '%';
+}
+
+function onScreenEnter(id) {
+  if (id === 'screen-quiz') { quizQIndex = 0; loadQuizQ(); }
+  if (id === 'screen-scan') startScan();
+  if (id === 'screen-memory') loadMemoryQ();
+  if (id === 'screen-vault') buildVault();
+  if (id === 'screen-roast') startRoast();
+  if (id === 'screen-game') startGame();
+  if (id === 'screen-fake-end') showFakeContinue();
+  if (id === 'screen-feelings') buildFeelings();
+  if (id === 'screen-final') startFinal();
+}
+
+/* ============================================================
+   TOAST MESSAGES
+   ============================================================ */
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.innerHTML = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+/* ============================================================
+   STEP 1: ENTRY GATE QUESTIONS
+   ============================================================ */
+const entryQuestions = [
+  {
+    q: "Batao zara tumhara sabse favourite nickname konsa hai?",
+    opts: [
+      { text: "Alien.", reaction: "awwww . Sabse pehle nickname hai isleye?" },
+      { text: "Buttercup.", reaction: "Hmmmmmmmmm . BUTTERCUPPPP" },
+      { text: "Cupcake.", reaction: "Awwwwww . haina ye sabse acha hai tumpar suite karta hai" },
+      { text: "Koi bhi nahi hai", reaction: "Areey sharmao mat bata do" }
+    ]
+  },
+  {
+    q: "Mein tumhe kesa lagta hun . 10000 marks question?",
+    opts: [
+      { text: "Sahi ho bas", reaction: "HAWWWW acha nai hun mein?" },
+      { text: "bohat bure ho", reaction: "tsk tsk tsk tsk" },
+      { text: "Tum jasa kisi ko nai hona chaye", reaction: "Mere jasa koi ho bhi nahi sakta . I am so cool" },
+      { text: "Areey Tum to meri jaan ho", reaction: "AWWWWW sachi!!!" }
+    ]
+  }
+];
+
+function loadEntryQ() {
+  const q = entryQuestions[entryQIndex];
+  document.getElementById('entry-q-label').textContent = `question ${entryQIndex + 1} of ${entryQuestions.length}`;
+  document.getElementById('entry-question').textContent = q.q;
+  const grid = document.getElementById('entry-options');
+  grid.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+  q.opts.forEach((o, i) => {
+    const card = document.createElement('div');
+    card.className = 'option-card';
+    card.innerHTML = `<span class="opt-letter">${letters[i]}</span><span class="opt-text">${o.text}</span>`;
+    card.onclick = () => {
+      showToast(o.reaction);
+      entryQIndex++;
+      if (entryQIndex < entryQuestions.length) {
+        setTimeout(loadEntryQ, 1200);
+      } else {
+        setTimeout(() => goToScreen('screen-quiz'), 1800);
+      }
+    };
+    grid.appendChild(card);
+  });
+}
+
+loadEntryQ();
+
+/* ============================================================
+   STEP 2: VERIFICATION QUIZ
+   ============================================================ */
+const quizQuestions = [
+  {
+    q: "Chalo batao meri favourite Game konsi hai",
+    opts: [
+      { text: "Red Dead Redemption 2", reaction: "HAAAN . YAYAYAYAYAY Tumhe to mere bare mein pata hai" },
+      { text: "Tekken", reaction: "G NAHI . VERY BAD HURIYA" },
+      { text: "RESIDENT EVIL", reaction: "HMMMM . NO . par its so goood" },
+      { text: "Mujhe kya pata", reaction: "kitni galat bat hai kitni dafa bataya hai tumhe mein ne" }
+    ]
+  },
+  {
+    q: "Acha batao meri favourite Anime konsi hai",
+    opts: [
+      { text: "Demon Slayer", reaction: "Oh . iski animation bohat achi hai . par meri favourite nahi hai ye" },
+      { text: "Attack on Titan", reaction: "YES." },
+      { text: "Fragnant Flowers bloom with dignity.", reaction: "Its my favourite romantic anime not overall." },
+      { text: "Mein HUN.", reaction: "Areey Ap to ho hi" }
+    ]
+  },
+  {
+    q: "describe your personality in one word.",
+    opts: [
+      { text: "Cool.", reaction: "wo to ofcourse mere sath reh reh ke." },
+      { text: "Pretty.", reaction: "Areeey wo to tum ho . Cant argue." },
+      { text: "Scary.", reaction: "Arey Areey itni to pyaari ho . scary kidher se." },
+      { text: "Tum batao?", reaction: "Areey ap to meri pretty little Cupcake ho." }
+    ]
+  }
+];
+
+let quizReactionShown = false;
+
+function loadQuizQ() {
+  const q = quizQuestions[quizQIndex];
+  document.getElementById('quiz-q-label').textContent = `question ${quizQIndex + 1} of ${quizQuestions.length}`;
+  document.getElementById('quiz-question').textContent = q.q;
+  const grid = document.getElementById('quiz-options');
+  grid.innerHTML = '';
+  document.getElementById('quiz-next').style.display = 'none';
+  const letters = ['A', 'B', 'C', 'D'];
+  q.opts.forEach((o, i) => {
+    const card = document.createElement('div');
+    card.className = 'option-card';
+    card.innerHTML = `<span class="opt-letter">${letters[i]}</span><span class="opt-text">${o.text}</span>`;
+    card.onclick = () => {
+      // disable all
+      grid.querySelectorAll('.option-card').forEach(c => c.style.pointerEvents = 'none');
+      card.style.borderColor = 'var(--pink)';
+      card.style.boxShadow = '0 0 20px var(--pink-glow)';
+      showToast(o.reaction);
+      setTimeout(() => {
+        document.getElementById('quiz-next').style.display = 'inline-flex';
+      }, 600);
+    };
+    grid.appendChild(card);
+  });
+}
+
+function advanceQuiz() {
+  quizQIndex++;
+  if (quizQIndex < quizQuestions.length) {
+    loadQuizQ();
+  } else {
+    goToScreen('screen-scan');
+  }
+}
+
+// Quiz initialized via onScreenEnter('screen-quiz')
+
+/* ============================================================
+   STEP 3: SCAN SYSTEM
+   ============================================================ */
+function startScan() {
+  const fill = document.getElementById('scan-fill');
+  const lines = document.querySelectorAll('.scan-log .log-line');
+
+  // Reset state
+  lines.forEach(l => l.classList.remove('visible'));
+  document.getElementById('scan-result').classList.remove('show');
+  document.getElementById('scan-continue').style.display = 'none';
+  fill.style.width = '0%';
+
+  // 11 log lines spread evenly across 4000ms
+  // Line i appears at: i * (3200 / 10) = i * 320ms
+  // Progress bar reaches 100% at 3200ms
+  // Result panel shows at 3400ms, button at 4000ms
+  const progresses = [5, 15, 28, 40, 52, 63, 72, 82, 90, 96, 100];
+
+  lines.forEach((line, i) => {
+    const delay = i * 320; // 11 lines × 320ms = ~3.5s total
+    setTimeout(() => {
+      line.classList.add('visible');
+      fill.style.width = progresses[i] + '%';
+    }, delay);
+  });
+
+  // Show result card at 3.6s
+  setTimeout(() => {
+    document.getElementById('scan-result').classList.add('show');
+  }, 3600);
+
+  // Show continue button at 4.0s
+  setTimeout(() => {
+    document.getElementById('scan-continue').style.display = 'inline-flex';
+  }, 4000);
+}
+
+/* ============================================================
+   STEP 4: MEMORY QUESTIONS
+   ============================================================ */
+const memoryQuestions = [
+  {
+    q: "HAAAAN yad hai mein ne tumhe shuru mein aik bohat lamba code type likh k deya tha aik paper par wo shyd us book mein attach bhi hoga or wo tum ne kafi zada guess kar bhi leya tha shyd?",
+    opts: [
+      { text: "Han yad hai.", reaction: "Gooodddd. pura to nahi bataya gya tumse . tsk tsk tsk" },
+      { text: "Haina Tum pagal ho pata nai kya kya karte rehte ho", reaction: "Oh . hmmm . waqai mein pata nai wase khudi ban gya bas" },
+      { text: "Awwwww so sweet kitne ache hun tum.", reaction: "Oh han wo to mein hun." },
+      { text: "Han to ab pyaar karun tumse iske leye.", reaction: "Han please thora sa.wont hurt you." }
+    ]
+  },
+  {
+    q: "Hmmmmmm OR OR OR . Oh HAN . YAD hai jab tumne shikayat ki thi bisma se k huzaifa ne sabse flavour pucha hai or mujhse nahi pucha",
+    opts: [
+      { text: "nai to . mein ne to nahi kaha.", reaction: "bisma ne to yehi kaha tha" },
+      { text: "han to nahi pucha.", reaction: "pucha hogaaa mein ne." },
+      { text: "han bas galti hogyi.", reaction: "ohho" },
+      { text: "Mein tumhari batein kyun yad karun", reaction: "oh? ab meri batein bhi yad nahi karo gi . bas itna hi pyaar tha kya" }
+    ]
+  }
+];
+
+function loadMemoryQ() {
+  memoryQIndex = 0;
+  showMemoryQ();
+}
+
+function showMemoryQ() {
+  if (memoryQIndex >= memoryQuestions.length) {
+    goToScreen('screen-vault');
+    return;
+  }
+  const q = memoryQuestions[memoryQIndex];
+  document.getElementById('memory-q-text').textContent = q.q;
+  document.getElementById('memory-counter').textContent = `memory ${memoryQIndex + 1} of ${memoryQuestions.length}`;
+  const grid = document.getElementById('memory-options');
+  grid.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+  q.opts.forEach((o, i) => {
+    const card = document.createElement('div');
+    card.className = 'option-card';
+    card.innerHTML = `<span class="opt-letter">${letters[i]}</span><span class="opt-text">${o.text}</span>`;
+    card.onclick = () => {
+      grid.querySelectorAll('.option-card').forEach(c => c.style.pointerEvents = 'none');
+      card.style.borderColor = 'var(--blue)';
+      showToast(o.reaction);
+      memoryQIndex++;
+      setTimeout(showMemoryQ, 2000);
+    };
+    grid.appendChild(card);
+  });
+}
+
+/* ============================================================
+   STEP 5: VAULT
+   ============================================================ */
+const vaultItems = [
+  /* ↓ EDIT CAPTIONS AND REPLACE IMAGE SRCS BELOW ↓
+     To use real images: set src="path/to/image.jpg" on the vault-placeholder element
+     Or wrap it in an <img> tag with the correct src */
+  { caption: "", emoji: "💬" },
+  { caption: "", emoji: "🕐" },
+  { caption: "miss my loving girl.", emoji: "📱" },
+  { caption: "so cute", emoji: "✨" },
+  { caption: "kuch kehne ki zarurat nai hai😭😂", emoji: "🔒" },
+];
+
+function buildVault() {
+  const grid = document.getElementById('vault-grid');
+  grid.innerHTML = '';
+  vaultRevealed = 0;
+  document.getElementById('vault-continue').style.display = 'none';
+ 
+  // Images are named 0.jpg, 1.jpg, 2.jpg, 3.jpg, 4.jpg
+  // Place them in the same folder as index.html
+  // Change the extension below if your files are .png or .jpeg
+  const imgExt = 'jpeg'; // ← change to 'png' or 'jpeg' if needed
+ 
+  vaultItems.forEach((item, i) => {
+    const el = document.createElement('div');
+    el.className = 'vault-item';
+    el.innerHTML = `
+      <img
+        class="vault-img"
+        src="${i}.${imgExt}"
+        alt="vault image ${i}"
+        style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0;filter:blur(18px) brightness(0.4);transition:filter 0.7s ease;"
+        onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+      />
+      <div class="vault-placeholder" style="display:none;width:100%;height:100%;position:absolute;inset:0;align-items:center;justify-content:center;">
+        <div class="vault-placeholder-inner" style="text-align:center;">
+          <div style="font-size:36px;margin-bottom:8px">${item.emoji}</div>
+          <div style="color:rgba(255,255,255,0.4);font-size:9px;letter-spacing:1px">IMAGE ${i}.${imgExt} NOT FOUND</div>
+        </div>
+      </div>
+      <div class="vault-lock-icon">
+        <span>🔒</span>
+        <span class="vault-lock-text">tap to unlock</span>
+      </div>
+      <div class="vault-caption">${item.caption}</div>
+    `;
+    el.onclick = () => {
+      if (!el.classList.contains('revealed')) {
+        el.classList.add('revealed');
+        // Unblur the actual image
+        const img = el.querySelector('.vault-img');
+        if (img) img.style.filter = 'blur(0) brightness(1)';
+        vaultRevealed++;
+        if (vaultRevealed >= vaultItems.length) {
+          showToast("there. now you've seen everything. well. almost everything.");
+          setTimeout(() => document.getElementById('vault-continue').style.display = 'inline-flex', 800);
+        } else {
+          const remaining = vaultItems.length - vaultRevealed;
+          showToast(remaining === 1 ? "one more." : `${remaining} more.`);
+        }
+      }
+    };
+    grid.appendChild(el);
+  });
+}
+
+/* ============================================================
+   STEP 6: ROAST
+   ============================================================ */
+const roastLines = [
+  { text: "OR HURIYAA TUM TO BOHAT ACHI HO.", cls: "roast" },
+  { text: "THORI SI DANGEROUS BHI HO", cls: "roast" },
+  { text: "Or PYAAARI TO BOHATTT ZADA HO.", cls: "roast" },
+  { text: "ORR CUTE ORRR BOHATT SWEET.", cls: "roast" },
+  { text: "MY PRETTY CUPCAKE", cls: "roast" },
+  { text: "JO JEALOUS TO BILKUL NAHI HOTI HAI", cls: "roast" },
+  { text: "HAINA", cls: "turn" },
+  { text: "par.", cls: "turn" },
+  { text: "koi nai bas kya kar sakte hain", cls: "soft" },
+  { text: "ITNI KHUBSURATI KESE HANDLE KARTI HO", cls: "soft" },
+  { text: "HMMMMM SHOULD I SAY SOMETHING", cls: "soft" },
+  { text: "ITS BEEN SO LONG SINCE I USED THOSE WORDS.", cls: "tender" },
+  { text: "AREEEYYY MEIN TUMSE BOHAT BOHAT PYAAR KARTA HUNNN.", cls: "tender" },
+];
+
+function startRoast() {
+  const container = document.getElementById('roast-container');
+  container.innerHTML = '';
+  document.getElementById('roast-images').classList.remove('visible');
+  document.getElementById('same-person-label').style.opacity = '0';
+  document.getElementById('roast-continue').style.display = 'none';
+
+  roastLines.forEach((line, i) => {
+    const span = document.createElement('span');
+    span.className = `roast-line ${line.cls}`;
+    span.textContent = line.text;
+    container.appendChild(span);
+  });
+
+  roastLines.forEach((_, i) => {
+    setTimeout(() => {
+      container.querySelectorAll('.roast-line')[i].classList.add('visible');
+      if (i === roastLines.length - 1) {
+        setTimeout(() => {
+          document.getElementById('roast-images').classList.add('visible');
+          document.getElementById('same-person-label').style.opacity = '1';
+          setTimeout(() => {
+            document.getElementById('roast-continue').style.display = 'inline-flex';
+          }, 800);
+        }, 600);
+      }
+    }, i * 450 + 400);
+  });
+}
+
+/* ============================================================
+   STEP 7: MINI GAME
+   ============================================================ */
+let gameHearts = [];
+let gameInterval;
+
+function startGame() {
+  gameScore = 0;
+  gameHearts = [];
+  document.getElementById('game-score').textContent = 0;
+  document.getElementById('game-progress-fill').style.width = '0%';
+  document.getElementById('game-continue').style.display = 'none';
+  document.getElementById('game-msg').textContent = '';
+  document.getElementById('game-target-display').textContent = GAME_TARGET;
+
+  const area = document.getElementById('game-area');
+  // clear old hearts
+  area.querySelectorAll('.floating-heart').forEach(h => h.remove());
+
+  // spawn hearts
+  const emojis = ['💗', '💕', '🩷', '💖', '❤️', '💝'];
+  function spawnHeart() {
+    if (gameScore >= GAME_TARGET) return;
+    const h = document.createElement('div');
+    h.className = 'floating-heart';
+    h.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    const areaW = area.clientWidth - 50;
+    const areaH = area.clientHeight - 80;
+    h.style.left = Math.random() * areaW + 'px';
+    h.style.top = Math.random() * areaH + 'px';
+    h.style.animationDuration = (2 + Math.random() * 2) + 's';
+    h.style.animationDelay = (Math.random() * 1) + 's';
+    h.onclick = (e) => {
+      e.stopPropagation();
+      h.remove();
+      gameScore++;
+      document.getElementById('game-score').textContent = gameScore;
+      document.getElementById('game-progress-fill').style.width = (gameScore / GAME_TARGET * 100) + '%';
+      // Spawn burst
+      spawnBurst(e.clientX, e.clientY);
+      if (gameScore >= GAME_TARGET) {
+        gameWon();
+      } else {
+        // spawn replacement
+        setTimeout(spawnHeart, 400);
+      }
+    };
+    area.appendChild(h);
+  }
+
+  // spawn initial hearts
+  for (let i = 0; i < 5; i++) setTimeout(spawnHeart, i * 200);
+}
+
+function spawnBurst(x, y) {
+  for (let i = 0; i < 6; i++) {
+    const p = document.createElement('div');
+    p.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:6px;height:6px;border-radius:50%;background:var(--pink);pointer-events:none;z-index:9998;`;
+    const angle = (i / 6) * Math.PI * 2;
+    const dist = 40 + Math.random() * 30;
+    document.body.appendChild(p);
+    p.animate([
+      { transform: 'translate(0,0) scale(1)', opacity: 1 },
+      { transform: `translate(${Math.cos(angle)*dist}px,${Math.sin(angle)*dist}px) scale(0)`, opacity: 0 }
+    ], { duration: 500, easing: 'ease-out' }).onfinish = () => p.remove();
+  }
+}
+
+function gameWon() {
+  const area = document.getElementById('game-area');
+  area.querySelectorAll('.floating-heart').forEach(h => h.style.pointerEvents = 'none');
+  document.getElementById('game-msg').innerHTML = "fine. you're good at this.<br/>doesn't mean anything. probably.";
+  document.getElementById('game-msg').style.color = 'var(--pink)';
+  setTimeout(() => document.getElementById('game-continue').style.display = 'inline-flex', 800);
+}
+
+/* ============================================================
+   STEP 8: FAKE ENDING
+   ============================================================ */
+function showFakeContinue() {
+  const btn = document.getElementById('fake-continue-btn');
+  btn.classList.remove('show');
+  // Show after delay using CSS transition
+  setTimeout(() => btn.classList.add('show'), 80);
+}
+
+/* ============================================================
+   STEP 9: HIDDEN FEELINGS
+   ============================================================ */
+const feelingsData = [
+  "Hmmmmmm TOH",
+  "YEHI KE MEIN",
+  "TUMHEEE",
+  "BOHAT BOHAT ZADA",
+  "ACHA LAGTA HUN.",
+  "HAHAHAHAHAHAHAHHAHAHAHAHA",
+  "AREEY NAHI YAR PAR MEIN BHI TUMHE BOHAT PASAND KARTA HUN",
+];
+
+function buildFeelings() {
+  const grid = document.getElementById('feelings-grid');
+  grid.innerHTML = '';
+  feelingsRevealed = 0;
+  document.getElementById('feelings-continue').style.display = 'none';
+
+  feelingsData.forEach((text, i) => {
+    const card = document.createElement('div');
+    card.className = 'feeling-card';
+    card.textContent = text;
+    card.onclick = () => {
+      if (!card.classList.contains('revealed')) {
+        card.classList.add('revealed');
+        feelingsRevealed++;
+        if (feelingsRevealed >= feelingsData.length) {
+          setTimeout(() => document.getElementById('feelings-continue').style.display = 'inline-flex', 400);
+        }
+      }
+    };
+    grid.appendChild(card);
+  });
+}
+
+/* ============================================================
+   STEP 10: FINAL
+   ============================================================ */
+function startFinal() {
+  const content = document.getElementById('final-content');
+  content.style.opacity = '0';
+  setTimeout(() => {
+    content.style.transition = 'opacity 2s ease';
+    content.style.opacity = '1';
+    launchConfetti();
+  }, 300);
+}
+
+function launchConfetti() {
+  const colors = ['#ff2d78', '#00d4ff', '#8b5cf6', '#ffd60a', '#30d158'];
+  for (let i = 0; i < 60; i++) {
+    setTimeout(() => {
+      const p = document.createElement('div');
+      p.className = 'confetti-piece';
+      p.style.left = Math.random() * 100 + 'vw';
+      p.style.background = colors[Math.floor(Math.random() * colors.length)];
+      p.style.width = (4 + Math.random() * 8) + 'px';
+      p.style.height = (4 + Math.random() * 8) + 'px';
+      p.style.animationDuration = (3 + Math.random() * 4) + 's';
+      p.style.animationDelay = (Math.random() * 2) + 's';
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 7000);
+    }, i * 80);
+  }
+}
+
+/* ============================================================
+   STAR PARTICLES
+   ============================================================ */
+for (let i = 0; i < 40; i++) {
+  const s = document.createElement('div');
+  s.className = 'star';
+  s.style.left = Math.random() * 100 + 'vw';
+  s.style.top = Math.random() * 100 + 'vh';
+  s.style.setProperty('--dur', (3 + Math.random() * 5) + 's');
+  s.style.animationDelay = (Math.random() * 6) + 's';
+  document.body.appendChild(s);
+}
+
+/* ============================================================
+   QUIZ SCREEN INIT
+   ============================================================ */
+// Load quiz when that screen becomes active
+const quizObserver = new MutationObserver(() => {
+  if (currentScreen === 'screen-quiz') loadQuizQ();
+});
+
+// Actually just check on any screen change in goToScreen
+const origGoToScreen = goToScreen;
+</script>
+</body>
+</html>
